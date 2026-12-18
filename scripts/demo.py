@@ -372,9 +372,15 @@ class Demo:
         alive = lambda: self.viewer is None or self.viewer.is_running()   # noqa: E731
         while alive():
             if script:
+                if self.viewer is not None:
+                    time.sleep(self.a.pause)            # give the audience a moment
                 line = script.pop(0)
                 print(f"you> {line}", flush=True)
             elif self.a.script:
+                if self.viewer is not None and self.a.hold:     # keep the window up
+                    self.say("Showcase finished. Close the window to exit.")
+                    while self.viewer.is_running():
+                        time.sleep(0.1)
                 break
             elif self.pending:
                 line = self.pending.pop(0)
@@ -406,6 +412,8 @@ def main():
     ap.add_argument("--no-llm", action="store_true", help="keyword parser only (instant)")
     ap.add_argument("--no-view", action="store_true")
     ap.add_argument("--script", help="';'-separated commands to run, then exit")
+    ap.add_argument("--hold", action="store_true", help="with --script: keep the viewer open")
+    ap.add_argument("--pause", type=float, default=2.0, help="seconds between scripted commands")
     a = ap.parse_args()
     if not a.no_llm:
         from vla_sim import services

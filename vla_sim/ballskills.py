@@ -317,8 +317,8 @@ def _nudge_target(robot, xy, cz, tcp_z, crate, obs, others):
 
 def _roll_ball(robot, xy, cz, dirv, dist):
     """Roll a ball about `dist` along `dirv`: the closed fingertips press on top of the ball
-    and drag it; it rolls on the crate floor, its centre moving ~0.45 x the fingertip travel
-    (measured in sim: 24-29 mm per 60 mm, no sideways drift)."""
+    and drag it; it rolls on the crate floor, its centre moving ~0.25-0.45 x the fingertip
+    travel (the fingertips travel dist / ROLL_RATIO)."""
     yaw = wrap(np.arctan2(dirv[1], dirv[0]))     # finger width along the push direction
     top = cz + BALL_R
     press = top + 0.009 - 0.005                   # fingertips 5 mm into the ball top
@@ -350,10 +350,13 @@ def pick_ball(robot: Robot, ball: dict, objects: list[dict]) -> bool:
         others = [np.asarray(o["xyz"][:2], float) for o in objects if _ball_ok(o, {ball["id"]})]
         nt = _nudge_target(robot, xy, cz, tcp_z, crate, obs, others)
         if nt is not None:
-            _, xy_new, dirv, dist = nt
+            _, _, dirv, dist = nt
             _roll_ball(robot, xy, cz, dirv, dist)
-            xy = xy_new           # predicted; if the grasp misses, the caller re-observes
-            yaw, delta, clear = _grasp_plan(robot, xy, tcp_z, crate, obs)
+            _retreat(robot)
+            _set_gap(robot, GRASP_GAP, 0.3)
+            # how far a ball rolls is not predictable enough (0.25-0.45 x fingertip travel)
+            # to grasp blind: report "not held" so the caller re-observes and retries
+            return False
     v = np.array([-np.sin(yaw), np.cos(yaw)])
     gxy = xy + delta * v
     _set_gap(robot, GRASP_GAP, 0.3)

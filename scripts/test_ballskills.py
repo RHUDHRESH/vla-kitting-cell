@@ -80,14 +80,13 @@ RETRIES = {"n": 0}
 
 
 def pick_gt(w, r, colour):
-    """pick_ball with ground-truth dicts; like the demo, re-observe and retry once when the
-    pick returns False (e.g. after the skill rolled a cornered ball free)."""
-    for attempt in range(2):
+    """pick_ball with ground-truth dicts; like the demo, re-observe and retry (up to 3 tries)
+    when the pick returns False (e.g. after the skill rolled a cornered ball free)."""
+    for attempt in range(3):
         objs = gt_objects(w)
         if pick_ball(r, obj(objs, f"ball_{colour}"), objs):
             return objs
-        if attempt == 0:
-            RETRIES["n"] += 1
+        RETRIES["n"] += 1
     return None
 
 
@@ -221,7 +220,7 @@ def main():
                 bp = BallPerception(w.model, w.data)
                 ok = False
                 try:
-                    for attempt in range(2):
+                    for attempt in range(3):
                         r.move_joints(OBSERVE_Q)
                         objs = bp.observe()
                         g = [o for o in objs if o["id"] == "ball_green"]
@@ -260,7 +259,7 @@ def main():
     if st.times:
         print(f"mean sim time per pick+place: {np.mean(st.times):.1f} s "
               f"(min {np.min(st.times):.1f}, max {np.max(st.times):.1f}, n={len(st.times)})")
-    print(f"picks that returned False first and needed a re-observe + retry: {RETRIES['n']}")
+    print(f"picks that returned False first and were re-observed + retried (count): {RETRIES['n']}")
     print(f"safety faults: {len(st.faults)}")
     for f in st.faults:
         print("  ", f)
