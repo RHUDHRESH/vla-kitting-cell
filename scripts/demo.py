@@ -74,6 +74,8 @@ class Demo:
         self.robot.hooks.append(self._inbox_hook)
         self.per = BallPerception(m, d)
         self.planner = BallPlanner(use_llm=not a.no_llm)
+        if not a.no_llm and hasattr(self.planner, "warmup"):   # cache the prompt prefix
+            threading.Thread(target=self._warmup, daemon=True).start()
         self.inbox: "queue.Queue[str]" = queue.Queue()
         self.pending: list[str] = []
         self.objects: list[dict] = []
@@ -98,6 +100,12 @@ class Demo:
                 else:
                     self.mic.start()
                     threading.Thread(target=self._listener, daemon=True).start()
+
+    def _warmup(self) -> None:
+        try:
+            self.planner.warmup()
+        except Exception as e:
+            print(f"(LLM warm-up failed: {e}; keyword parser still works)")
 
     # ------------------------------------------------------------ explaining
     def stage(self, s: str, detail: str) -> None:
