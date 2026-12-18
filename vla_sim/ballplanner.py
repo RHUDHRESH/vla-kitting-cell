@@ -604,7 +604,9 @@ def regex_parse(text: str) -> Parse:
         crates_m = [m.ref for m in ms if m.ref.kind == "crate" or (m.ref.kind is None and m.ref.colour)]
         if "how" in tset and "many" in tset:
             tg = [r for r in crates_m if r.colour or r.pron or r.with_ball]
-            return P("count", targets=tg[:1])
+            fl = ({"on_table"} if "table" in tset else
+                  {"in_crates"} if tset & {"crate", "crates", "box", "boxes", "bin", "bins"} else set())
+            return P("count", targets=tg[:1], flags=fl)
         if "where" in tset:
             tg = [r for r in ms if r.ref.kind != "table"] if False else [m.ref for m in ms if m.ref.kind != "table"]
             if not tg or (tg[0].all and not tg[0].colour):
@@ -1236,7 +1238,14 @@ class BallPlanner:
                 self.last_balls = inside
             return {"kind": "answer", "say": say, "actions": []}
         if it == "count":
-            return {"kind": "answer", "say": f"I see {len(B)} balls and {len(C)} crates.", "actions": []}
+            n_in = sum(1 for b in B if b.get("inside"))
+            if "in_crates" in p.flags:
+                say = f"{n_in} of the {len(B)} balls {'is' if n_in == 1 else 'are'} in crates."
+            elif "on_table" in p.flags:
+                say = f"{len(B) - n_in} of the {len(B)} balls {'is' if len(B) - n_in == 1 else 'are'} on the table."
+            else:
+                say = f"I see {len(B)} balls and {len(C)} crates; {n_in} of the balls {'is' if n_in == 1 else 'are'} in crates."
+            return {"kind": "answer", "say": say, "actions": []}
         if it == "contents":
             return self._run(Parse("describe"), objs, grounding)
         if it == "which_empty":

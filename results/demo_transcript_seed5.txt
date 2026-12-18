@@ -1,0 +1,124 @@
+Interactive visual demo: 3 balls, 3 crates, a Franka arm. Type or SAY what you want.
+
+
+
+
+  [1/6 SEE       ] first look: 3 crates; green ball on table, red ball on table, blue ball on table  (418 ms)
+robot> I see 3 balls and 3 crates. What should I do?
+you> what do you see
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] fast keyword parser, 1 ms: describe
+  [3/6 GROUND    ] 3 balls, 3 crates
+robot> I see 3 balls and 3 crates (orange, yellow, purple): all the balls on the table.
+you> the one that's the colour of a tomato, stick it in the violet container
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] fast keyword parser, 0 ms: move red -> purple container
+  [3/6 GROUND    ] 'red' -> ball_red | 'purple container' -> crate_purple | ball red -> crate purple
+robot> Putting the red ball in the purple crate.
+  [4/6 PLAN      ] step 1/1: grasp red ball at [0.44, -0.16, 0.02] from above, fingers clear of walls; release low inside purple crate
+  [5/6 ACT       ] picking the red ball
+  [5/6 ACT       ] holding the red ball, carrying it to purple crate
+  [5/6 ACT       ] released the red ball
+  [1/6 SEE       ] re-check: 3 crates; green ball on table, blue ball on table, red ball in purple crate  (279 ms)
+  [6/6 VERIFY    ] camera: red ball is in purple crate -> SUCCESS
+robot> Done.
+you> now the green one too
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] fast keyword parser, 0 ms: move green one -> ?
+  [3/6 GROUND    ] 'green one' -> ball_green | 'too' -> crate_purple (same destination as last time) | ball green -> crate purple
+robot> Putting the green ball in the purple crate.
+  [4/6 PLAN      ] step 1/1: grasp green ball at [0.4, 0.28, 0.02] from above, fingers clear of walls; release low inside purple crate
+  [5/6 ACT       ] picking the green ball
+  [5/6 ACT       ] holding the green ball, carrying it to purple crate
+  [5/6 ACT       ] released the green ball
+  [1/6 SEE       ] re-check: 3 crates; blue ball on table, red ball in purple crate, green ball in purple crate  (202 ms)
+  [6/6 VERIFY    ] camera: green ball is in purple crate -> SUCCESS
+robot> Done.
+you> put it back
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] fast keyword parser, 0 ms: put_back [it]
+  [3/6 GROUND    ] 'it' -> ball_green (last moved) | ball_green was on the table before | ball green -> table (free)
+robot> Putting the green ball back on the table.
+  [4/6 PLAN      ] step 1/1: grasp green ball at [0.67, -0.24, 0.03]; set it down at [0.41, 0.0] (the table, clear of other objects)
+  [5/6 ACT       ] picking the green ball
+  [5/6 ACT       ] holding the green ball, carrying it to the table
+  [5/6 ACT       ] released the green ball
+  [1/6 SEE       ] re-check: 3 crates; green ball on table, blue ball on table, red ball in purple crate  (241 ms)
+  [6/6 VERIFY    ] camera: green ball is on the table at [0.41, 0.0] -> SUCCESS
+robot> Done.
+you> swap the red and blue balls
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] fast keyword parser, 0 ms: swap [red, blue balls]
+  [3/6 GROUND    ] 'red' -> ball_red | 'blue balls' -> ball_blue | ball red -> table (free); ball blue -> crate purple
+robot> Swapping the red ball and the blue ball.
+  [4/6 PLAN      ] step 1/2: grasp red ball at [0.61, -0.24, 0.03]; set it down at [0.48, -0.13] (the table, clear of other objects)
+  [5/6 ACT       ] picking the red ball
+  [5/6 ACT       ] holding the red ball, carrying it to the table
+  [5/6 ACT       ] released the red ball
+  [1/6 SEE       ] re-check: 3 crates; green ball on table, blue ball on table, red ball on table  (290 ms)
+  [6/6 VERIFY    ] camera: red ball is on the table at [0.48, -0.13] -> SUCCESS
+  [4/6 PLAN      ] step 2/2: grasp blue ball at [0.48, 0.21, 0.02] from above, fingers clear of walls; release low inside purple crate
+  [5/6 ACT       ] picking the blue ball
+  [5/6 ACT       ] holding the blue ball, carrying it to purple crate
+  [5/6 ACT       ] released the blue ball
+  [1/6 SEE       ] re-check: 3 crates; green ball on table, red ball on table, blue ball in purple crate  (207 ms)
+  [6/6 VERIFY    ] camera: blue ball is in purple crate -> SUCCESS
+robot> Done.
+you> yellow crate gets the blue ball
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] language model (Qwen3-1.7B, JSON grammar), 2402 ms: move blue ball -> yellow crate
+  [3/6 GROUND    ] 'blue ball' -> ball_blue | 'yellow crate' -> crate_yellow | ball blue -> crate yellow
+robot> Putting the blue ball in the yellow crate.
+  [4/6 PLAN      ] step 1/1: grasp blue ball at [0.62, -0.24, 0.03] from above, fingers clear of walls; release low inside yellow crate
+  [5/6 ACT       ] picking the blue ball
+  [5/6 ACT       ] holding the blue ball, carrying it to yellow crate
+  [5/6 ACT       ] released the blue ball
+  [1/6 SEE       ] re-check: 3 crates; green ball on table, red ball on table, blue ball in yellow crate  (190 ms)
+  [6/6 VERIFY    ] camera: blue ball is in yellow crate -> SUCCESS
+robot> Done.
+you> sort the balls
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] fast keyword parser, 0 ms: sort
+  [3/6 GROUND    ] loose balls ['ball_green', 'ball_red'], empty crates ['crate_orange', 'crate_purple'] | ball green -> crate orange; ball red -> crate purple
+robot> Sorting: the green ball into the orange crate; the red ball into the purple crate.
+  [4/6 PLAN      ] step 1/2: grasp green ball at [0.41, 0.0, 0.02] from above, fingers clear of walls; release low inside orange crate
+  [5/6 ACT       ] picking the green ball
+  [5/6 ACT       ] holding the green ball, carrying it to orange crate
+  [5/6 ACT       ] released the green ball
+  [1/6 SEE       ] re-check: 3 crates; red ball on table, blue ball in yellow crate, green ball in orange crate  (413 ms)
+  [6/6 VERIFY    ] camera: green ball is in orange crate -> SUCCESS
+  [4/6 PLAN      ] step 2/2: grasp red ball at [0.48, -0.13, 0.02] from above, fingers clear of walls; release low inside purple crate
+  [5/6 ACT       ] picking the red ball
+  [5/6 ACT       ] holding the red ball, carrying it to purple crate
+  [5/6 ACT       ] released the red ball
+  [1/6 SEE       ] re-check: 3 crates; blue ball in yellow crate, green ball in orange crate, red ball in purple crate  (758 ms)
+  [6/6 VERIFY    ] camera: red ball is in purple crate -> SUCCESS
+robot> Done.
+you> empty the purple crate
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] fast keyword parser, 0 ms: empty [purple crate]
+  [3/6 GROUND    ] 'purple crate' -> crate_purple | ball red -> table (free)
+robot> Emptying the purple crate: the red ball onto the table.
+  [4/6 PLAN      ] step 1/1: grasp red ball at [0.62, -0.24, 0.03]; set it down at [0.4, 0.0] (the table, clear of other objects)
+  [5/6 ACT       ] picking the red ball
+  [5/6 ACT       ] holding the red ball, carrying it to the table
+  [5/6 ACT       ] released the red ball
+  [1/6 SEE       ] re-check: 3 crates; red ball on table, blue ball in yellow crate, green ball in orange crate  (397 ms)
+  [6/6 VERIFY    ] camera: red ball is on the table at [0.4, 0.0] -> SUCCESS
+robot> Done.
+you> put the ball in the crate
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] fast keyword parser, 0 ms: move ball -> crate
+  [3/6 GROUND    ] 'ball' is ambiguous: 3 balls
+robot> Which ball do you mean: the red, blue or green one?
+you> the green one
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] fast keyword parser, 0 ms: move green one -> ?
+  [3/6 GROUND    ] answer to my question: ball 'green one' | 'green one' -> ball_green | 'crate' is ambiguous: 3 crates
+robot> Which crate: the orange, yellow or purple one?
+you> how many balls are in crates
+----------------------------------------------------------------------
+  [2/6 UNDERSTAND] fast keyword parser, 0 ms: count
+  [3/6 GROUND    ] answer: no objects involved
+robot> I see 3 balls and 3 crates.
+robot> Bye.
