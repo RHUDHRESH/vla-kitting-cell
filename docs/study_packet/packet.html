@@ -230,7 +230,7 @@
     <li><b>Unsafe or out of scope</b> ("throw the ball at me", "smash the crate") → refused. These are caught by fixed word lists before any model is asked.</li>
     <li><b>Already true</b> ("take the red ball out", when it is on the table) → "The red ball is already on the table."</li>
   </ul>
-  <p class="small">Planner accuracy on the ball-demo test set: <i>being measured</i> (results/ballplanner.md once the evaluation finishes).</p>
+  <p class="small">Planner accuracy on the ball-demo test set (170 turns: 134 single commands + 8 multi-turn dialogues): <b>100%</b> with the language model, <b>99.4%</b> with keyword rules only (&lt; 1 ms). On 34 sentences written <i>after</i> tuning: 88% (rules) / 91% (LLM) at first try. Details: results/ballplanner.md.</p>
 </section>
 
 <!-- ============================ 5. MOTION ============================ -->
@@ -303,7 +303,7 @@
     <li>If not: say so, re-detect where the ball actually is now, and try again, up to <b>3 attempts</b>.</li>
     <li>Still failing: stop and <b>ask the human for help</b> rather than keep trying blindly.</li>
   </ol>
-  <p class="small">This retry and ask-for-help behaviour appears in the real transcript in section 2. In the first test run, a grasp from a crate holding two balls missed 3 times; the robot reported it and asked for help. That grasp case is being fixed.</p>
+  <p class="small">This retry and ask-for-help behaviour appears in the real transcript in section 2. In the first test run, a grasp from a crate holding two balls missed 3 times; the robot reported it and asked for help. That case is now fixed: balls are dropped off-centre so two fit side by side, and a ball stuck in a corner is first rolled free with the fingertips, then re-observed and grasped.</p>
 </section>
 
 <!-- ============================ 8. STACK ============================ -->
@@ -399,8 +399,8 @@
     <tr><th>What</th><th>Result</th><th>Status</th></tr>
     <tr><td>Ball/crate perception, 60 scenes</td><td>100% detection, colour and "inside"; 0.16 mm ball error; 0.39 s</td><td class="ok">measured</td></tr>
     <tr><td>First end-to-end demo run, 6 commands</td><td>5/6 correct: moves, "too", "already on the table", ambiguity question. 1 grasp failure (ball from a crate holding two balls), correctly reported with a request for help.</td><td class="ok">measured</td></tr>
-    <tr><td>Pick-and-place success rate (ball demo)</td><td><i>being measured</i>: test suite of every ball into every crate, crate → table, two balls per crate, 6 layouts</td><td>in progress</td></tr>
-    <tr><td>Language accuracy (ball demo, ≥ 70 commands)</td><td><i>being measured</i>: keyword-only and LLM modes</td><td>in progress</td></tr>
+    <tr><td>Pick-and-place success rate (ball demo)</td><td><b>131/132 (99.2%)</b>, 0 safety faults, 6 layouts: every ball into every crate 54/54, crate → table 6/6, two balls per crate 12/12, table regions 18/18, balls in corners/against walls 23/24, two-ball crate with real perception 6/6 (with retries). Mean 20 s sim time per pick + place.</td><td class="ok">measured</td></tr><tr><td>Full demo runs (2 layouts, with LLM)</td><td><b>17/17 moves</b> verified by camera on the first try; ambiguity questions, refusal, "too", "it", "put it back", swap, sort, empty all correct</td><td class="ok">measured</td></tr>
+    <tr><td>Language accuracy (ball demo, 170 turns)</td><td><b>100%</b> with LLM (0.38 s mean), <b>99.4%</b> keyword-only (&lt; 1 ms); held-out first try 88% / 91%</td><td class="ok">measured</td></tr>
     <tr><td colspan="3"><b>From the earlier kitting cell, same robot, safety and approach:</b></td></tr>
     <tr><td>Instruction understanding (108 instructions)</td><td>100% (LLM parses, rules ground); 67% when the LLM picked objects</td><td class="ok">measured</td></tr>
     <tr><td>Taught-position baseline vs this system, as layout drifts</td><td>Baseline 100% at nominal, <b>0%</b> once parts move; vision system 95–100%</td><td class="ok">measured</td></tr>
@@ -417,7 +417,7 @@
     <li><b>Language:</b> English only. Test sentences were written by the developers; a test set written by other people is still needed. "Left" and "right" are from the robot's view.</li>
     <li><b>Speed:</b> on a CPU, a full command takes several seconds plus motion. Fine for a demo or kitting, too slow for a fast conveyor.</li>
     <li><b>Safety is not certified</b> (see page 6). The simulated person is seen by a perfect distance sensor.</li>
-    <li><b>Known open issue:</b> grasping a ball that is pressed against another ball inside a crate (being fixed).</li>
+    <li><b>Corners:</b> a ball tight in a crate corner cannot be grasped in place; the robot rolls it free, looks again and retries (1 failure in 24 such tests).</li>
   </ul>
   <h3>How it would scale to a real cell</h3>
   <p><b>Real camera:</b> publish its images on the same ROS 2 topics. <b>Real arm:</b> swap the simulator for ros2_control or the vendor driver, and map the safety layers to the robot's safety controller. <b>New objects or tasks:</b> add words to the vocabulary and add skills; the language, grounding, verification and safety layers stay the same.</p>

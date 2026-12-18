@@ -244,7 +244,7 @@ def main():
                                  else "f  (retry)", f"s{seed} green from {c}")
                         if ok:
                             break
-                    st.add("f perceived, <=1 retry", ok, f"s{seed}")
+                    st.add("f perceived, <=2 retries", ok, f"s{seed}")
                 finally:
                     bp.close()
 
