@@ -1,0 +1,10 @@
+# large model files and third-party checkouts: fetched separately (see README "Setup")
+models/
+third_party/
+*.onnx
+*.gguf
+*.bin
+__pycache__/
+*.pyc
+.claude/
+*.log

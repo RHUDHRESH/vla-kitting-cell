@@ -1,0 +1,7 @@
+mode,level,seed,inject,parts_total,parts_in_tray,task_success,retries,resequenced,fault,monitored_stops,resumes,collisions,speed_violations,min_separation_m,min_sep_moving_m,max_stop_latency_s,sim_time_s,wall_time_s
+baseline,1.0,0,,2,0,0,0,0,arm touched world,0,0,1,0,,,,15.92,0.33
+vision,1.0,0,,2,2,1,0,0,,0,0,0,269,,,,31.8,3.0
+closed,1.0,0,,2,2,1,0,1,,0,0,0,498,,,,50.34,5.86
+baseline,1.0,1,,2,0,0,0,0,,0,0,0,26,,,,25.86,0.59
+vision,1.0,1,,2,2,1,0,0,,0,0,0,259,,,,33.49,3.08
+closed,1.0,1,,2,2,1,0,3,,0,0,3,976,,,,66.62,8.28

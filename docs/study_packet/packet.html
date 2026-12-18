@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VLA Demo Study Packet</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root { --ink:#1d2330; --mute:#5b6475; --line:#d9dee7; --acc:#0b6bcb; --acc2:#e07b00; --bg2:#f3f6fa; --ok:#1d8a4a; --bad:#c0392b; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.45; margin: 0; background:#fff; }
+  h1 { font-size: 20pt; margin: 0 0 6px; color: var(--acc); }
+  h2 { font-size: 14pt; margin: 16px 0 6px; border-bottom: 2px solid var(--acc); padding-bottom: 3px; }
+  h3 { font-size: 11.5pt; margin: 12px 0 4px; color: var(--acc); }
+  p { margin: 4px 0 8px; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; }
+  th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: var(--bg2); }
+  code, pre, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; }
+  pre { background: #10151f; color: #e6edf3; padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; margin: 6px 0 10px; line-height: 1.35; }
+  pre .s { color: #7fd1ff; } pre .r { color: #ffd479; } pre .y { color: #9be38f; } pre .x { color:#ff8b8b; }
+  .box { background: var(--bg2); border-left: 4px solid var(--acc); padding: 6px 10px; margin: 8px 0; border-radius: 4px; }
+  .warn { border-left-color: var(--acc2); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  figure { margin: 6px 0 10px; }
+  figure img { width: 100%; border-radius: 5px; border: 1px solid var(--line); display:block; }
+  figcaption { font-size: 8.5pt; color: var(--mute); margin-top: 3px; }
+  .cover { height: 260mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover h1 { font-size: 30pt; line-height: 1.15; }
+  .cover .sub { font-size: 14pt; color: var(--mute); margin-bottom: 14px; }
+  .tag { display:inline-block; background: var(--bg2); border:1px solid var(--line); border-radius: 10px; padding: 1px 8px; margin: 2px 3px 2px 0; font-size: 9pt; }
+  .step { display:inline-block; font-weight: 700; color:#fff; background: var(--acc); border-radius: 4px; padding: 0 6px; font-size: 9pt; }
+  .ok { color: var(--ok); font-weight: 700; } .bad { color: var(--bad); font-weight: 700; }
+  ul, ol { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
+  .small { font-size: 9pt; color: var(--mute); }
+  .quiz li { margin-bottom: 5px; }
+  .avoid { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<section class="page cover">
+  <div class="small">L&amp;T Technology Services · TECHgium · "Autonomous Vision-Language-Action Physical Systems"</div>
+  <h1>Talking to a Robot Arm:<br>How the Ball-and-Crate VLA Demo Works</h1>
+  <div class="sub">Study packet: what it does, how every step works, how to run it</div>
+  <figure style="max-width:150mm"><img src="img/scene_34.png" alt="Franka arm with three balls and three crates"></figure>
+  <div>
+    <span class="tag">MuJoCo simulation</span><span class="tag">Franka Panda arm</span><span class="tag">ROS 2 Jazzy</span>
+    <span class="tag">CPU only</span><span class="tag">100% open source</span><span class="tag">Offline</span>
+    <span class="tag">Text or voice input</span>
+  </div>
+  <p class="small" style="margin-top:14px">Contents: 1 What it is · 2 The 6-step pipeline · 3 Seeing · 4 Understanding · 5 Motion and grasping · 6 Safety · 7 The closed loop · 8 Tech stack · 9 How to operate the demo · 10 Results so far · 11 Limitations · 12 Glossary · 13 Self-check quiz</p>
+  <p class="small">Version: December 2026 prototype. Numbers in this packet are measured unless marked <i>being measured</i>.</p>
+</section>
+
+<!-- ============================ 1. WHAT ============================ -->
+<section class="page">
+  <h2>1. What this is</h2>
+  <h3>The challenge in one paragraph</h3>
+  <p>Factories program robots with fixed, taught positions: "go to point A, close gripper, go to point B". This breaks as soon as a part sits a few centimetres off, a new part arrives, or a person steps in. The TECHgium challenge asks for a system where <b>a plain-language instruction becomes a completed physical task in one connected pipeline</b>. The system must see the objects, understand where they are relative to each other, plan the moves, and act safely. It must cope with change without reprogramming, correct its own mistakes, work safely near people, and do better than a rule-based setup.</p>
+
+  <h3>What "Vision-Language-Action" (VLA) means</h3>
+  <div class="grid3">
+    <div class="box"><b>Vision</b><br>A camera tells the robot what is on the table and where, in 3D.</div>
+    <div class="box"><b>Language</b><br>You give the task in normal words, typed or spoken, like you would to a co-worker.</div>
+    <div class="box"><b>Action</b><br>The arm turns that into real motion: grasp, carry, place, check.</div>
+  </div>
+  <p>Some research systems (OpenVLA, π0, Octo) do all three inside one giant neural network. They need big GPUs and large robot-demonstration datasets, and they can't guarantee safe behaviour. This project <b>keeps the AI where it is strong</b>: understanding words and recognising things. It <b>uses geometry and fixed rules where guarantees matter</b>: positions, grasping and safety. Every step can be shown and measured on its own.</p>
+
+  <h3>What the demo does</h3>
+  <div class="grid2">
+    <div>
+      <p>A simulated Franka Panda arm stands at a table with <b>3 balls</b> (red, green, blue) and <b>3 open crates</b> (yellow, purple, orange). Positions and crate angles change with every <code>--seed</code>. You tell it what to do:</p>
+      <ul>
+        <li>"put the red ball in the yellow crate"</li>
+        <li>"now the green one too"</li>
+        <li>"put it back"</li>
+        <li>"swap the red and blue balls" · "sort the balls"</li>
+        <li>"what's in the orange crate?" · "where is the green ball?"</li>
+      </ul>
+      <p>It explains each of its 6 steps as it works, both in the 3D viewer and in the terminal. It checks the result with its camera and retries if something went wrong. When a command is unclear it <b>asks</b> instead of guessing. You can say or type <b>"stop"</b> at any time.</p>
+    </div>
+    <figure><img src="img/scene_side.png" alt="Scene, side view"><figcaption>The demo world: balls start in front, crates along the far edge. The arm is the only moving machine.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================ 2. PIPELINE ============================ -->
+<section class="page">
+  <h2>2. The 6-step pipeline</h2>
+  <p>Every command passes through the same six steps. The viewer shows them top right, with a marker on the active step and a one-line explanation of what it just decided.</p>
+  <svg viewBox="0 0 760 250" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="12">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker></defs>
+    <rect x="5" y="15" width="95" height="40" rx="8" fill="#fff4e5" stroke="#e07b00"/><text x="52" y="32" text-anchor="middle" font-weight="700">You</text><text x="52" y="47" text-anchor="middle" font-size="10">text or voice</text>
+    <line x1="100" y1="35" x2="135" y2="35" stroke="#5b6475" marker-end="url(#a)"/>
+    <g>
+      <rect x="135" y="10" width="95" height="50" rx="8" fill="#e8f1fb" stroke="#0b6bcb"/><text x="182" y="30" text-anchor="middle" font-weight="700">1 SEE</text><text x="182" y="46" text-anchor="middle" font-size="10">camera → objects</text>
+      <rect x="240" y="10" width="105" height="50" rx="8" fill="#e8f1fb" stroke="#0b6bcb"/><text x="292" y="30" text-anchor="middle" font-weight="700">2 UNDERSTAND</text><text x="292" y="46" text-anchor="middle" font-size="10">words → intent</text>
+      <rect x="355" y="10" width="95" height="50" rx="8" fill="#e8f1fb" stroke="#0b6bcb"/><text x="402" y="30" text-anchor="middle" font-weight="700">3 GROUND</text><text x="402" y="46" text-anchor="middle" font-size="10">phrases → objects</text>
+      <rect x="460" y="10" width="90" height="50" rx="8" fill="#e8f1fb" stroke="#0b6bcb"/><text x="505" y="30" text-anchor="middle" font-weight="700">4 PLAN</text><text x="505" y="46" text-anchor="middle" font-size="10">grasp + place</text>
+      <rect x="560" y="10" width="85" height="50" rx="8" fill="#e8f1fb" stroke="#0b6bcb"/><text x="602" y="30" text-anchor="middle" font-weight="700">5 ACT</text><text x="602" y="46" text-anchor="middle" font-size="10">move the arm</text>
+      <rect x="655" y="10" width="95" height="50" rx="8" fill="#e8f1fb" stroke="#0b6bcb"/><text x="702" y="30" text-anchor="middle" font-weight="700">6 VERIFY</text><text x="702" y="46" text-anchor="middle" font-size="10">look again</text>
+      <line x1="230" y1="35" x2="240" y2="35" stroke="#5b6475" marker-end="url(#a)"/>
+      <line x1="345" y1="35" x2="355" y2="35" stroke="#5b6475" marker-end="url(#a)"/>
+      <line x1="450" y1="35" x2="460" y2="35" stroke="#5b6475" marker-end="url(#a)"/>
+      <line x1="550" y1="35" x2="560" y2="35" stroke="#5b6475" marker-end="url(#a)"/>
+      <line x1="645" y1="35" x2="655" y2="35" stroke="#5b6475" marker-end="url(#a)"/>
+    </g>
+    <path d="M702,60 C702,110 505,110 505,62" fill="none" stroke="#c0392b" stroke-dasharray="5,4" marker-end="url(#a)"/>
+    <text x="700" y="128" text-anchor="middle" fill="#c0392b" font-size="10.5">not there? retry (≤ 3 attempts)</text>
+    <path d="M402,60 C402,130 52,130 52,57" fill="none" stroke="#e07b00" stroke-dasharray="5,4" marker-end="url(#a)"/>
+    <text x="230" y="128" text-anchor="middle" fill="#e07b00" font-size="10.5">unclear? ask you a question (no motion)</text>
+    <rect x="135" y="160" width="615" height="40" rx="8" fill="#fdecea" stroke="#c0392b"/>
+    <text x="442" y="177" text-anchor="middle" font-weight="700" fill="#c0392b">SAFETY SUPERVISOR: checks every 20 ms, independent of all AI</text>
+    <text x="442" y="192" text-anchor="middle" font-size="10">person distance · speed limit · collision · workspace · "stop" e-stop</text>
+    <line x1="602" y1="62" x2="602" y2="158" stroke="#c0392b" marker-end="url(#a)"/>
+    <text x="5" y="232" font-size="10.5" fill="#5b6475">Learned models: speech (Whisper), language (Qwen3 LLM). Fixed rules and geometry: perception, grounding, grasping, motion, safety.</text>
+  </svg>
+
+  <h3>A real run, step by step</h3>
+  <p>This is a real transcript from the first end-to-end test (seed 0, keyword parser). Cyan lines are the pipeline explaining itself.</p>
+<pre><span class="y">you&gt;</span> put the blue ball in the orange crate
+  <span class="s">[2/6 UNDERSTAND]</span> fast keyword parser, 0 ms: move blue ball -&gt; orange crate
+  <span class="s">[3/6 GROUND    ]</span> 'blue ball' -&gt; ball_blue | 'orange crate' -&gt; crate_orange
+<span class="r">robot&gt;</span> Putting the blue ball in the orange crate.
+  <span class="s">[4/6 PLAN      ]</span> step 1/1: grasp blue ball at [0.4, -0.28, 0.02] from above, fingers clear of walls; release low inside orange crate
+  <span class="s">[5/6 ACT       ]</span> picking the blue ball
+  <span class="s">[5/6 ACT       ]</span> holding the blue ball, carrying it to orange crate
+  <span class="s">[5/6 ACT       ]</span> released the blue ball
+  <span class="s">[1/6 SEE       ]</span> re-check: 3 crates; red ball on table, green ball on table, blue ball in orange crate  (687 ms)
+  <span class="s">[6/6 VERIFY    ]</span> camera: blue ball is in orange crate -&gt; SUCCESS
+<span class="r">robot&gt;</span> Done.
+<span class="y">you&gt;</span> now the green one too
+  <span class="s">[3/6 GROUND    ]</span> 'green one' -&gt; ball_green | 'too' -&gt; crate_orange (same destination as last time)
+<span class="y">you&gt;</span> put the ball in the crate
+  <span class="s">[3/6 GROUND    ]</span> 'ball' is ambiguous: 3 balls
+<span class="r">robot&gt;</span> Which ball do you mean: the red, green or blue one?</pre>
+</section>
+
+<!-- ============================ 2b. STORYBOARD ============================ -->
+<section class="page">
+  <h2>Steps 4–6 in pictures: one real pick-and-place</h2>
+  <p>Six frames from a real simulated run of "put the blue ball in the orange crate", about 20 s of simulated time from start to finish.</p>
+  <div class="grid3">
+    <figure><img src="img/story_0.png"><figcaption>① Start: arm above the table, gripper open.</figcaption></figure>
+    <figure><img src="img/story_1.png"><figcaption>② Moves above the blue ball and turns the wrist to the chosen grasp angle.</figcaption></figure>
+    <figure><img src="img/story_2.png"><figcaption>③ Descends slowly and closes the fingers around the ball's middle.</figcaption></figure>
+    <figure><img src="img/story_3.png"><figcaption>④ Lifts to a safe carry height (above the crate walls) and carries.</figcaption></figure>
+    <figure><img src="img/story_4.png"><figcaption>⑤ Lowers the ball inside the orange crate and opens, so it doesn't bounce out.</figcaption></figure>
+    <figure><img src="img/story_5.png"><figcaption>⑥ Retreats. In the demo the arm then parks out of view so the camera can verify.</figcaption></figure>
+  </div>
+
+  <h3>Worked example: "put it in the orange one"</h3>
+  <table>
+    <tr><th style="width:16%">Step</th><th>What happens</th></tr>
+    <tr><td><span class="step">1 SEE</span></td><td>The camera finds: red ball (in yellow crate), green ball (table), blue ball (table), and the yellow, purple and orange crates.</td></tr>
+    <tr><td><span class="step">2 UNDERSTAND</span></td><td>The parser reads intent = <i>move</i>, object phrase = "it", destination phrase = "the orange one". There are no object IDs at this point, only words.</td></tr>
+    <tr><td><span class="step">3 GROUND</span></td><td>"it" means the ball mentioned or moved last, from dialogue memory, e.g. the red ball. "the orange one" is a destination, so it must be a crate, and there is exactly one orange crate. If no ball had been mentioned yet, it would ask "Which ball do you mean?"</td></tr>
+    <tr><td><span class="step">4 PLAN</span></td><td>The red ball is inside a crate, so it chooses a grasp angle where both fingertips fit between the crate walls. It keeps the hand body above the wall tops and plans to release low inside the orange crate.</td></tr>
+    <tr><td><span class="step">5 ACT</span></td><td>Pick, then check the fingers didn't close on nothing. Carry, release, retreat. The safety supervisor watches every 20 ms.</td></tr>
+    <tr><td><span class="step">6 VERIFY</span></td><td>The arm parks out of view and the camera looks again. Red ball inside the orange crate means SUCCESS. Otherwise it says so and retries, up to 3 attempts, then asks you for help.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ 3. SEEING ============================ -->
+<section class="page">
+  <h2>3. Step 1, SEE: how perception works</h2>
+  <p>An <b>overhead RGB-D camera</b> (colour plus depth per pixel, 960×720, 1.15 m above the table) looks straight down. Perception uses only this image. It never reads the simulator's own object positions, so the same code would work with a real depth camera such as an Intel RealSense.</p>
+  <div class="grid3">
+    <figure><img src="img/overhead_raw.png"><figcaption>a) Colour image the robot sees. The arm is parked behind its base, at the top edge.</figcaption></figure>
+    <figure><img src="img/overhead_depth.png"><figcaption>b) Depth image: brighter = closer to the camera (taller).</figcaption></figure>
+    <figure><img src="img/overhead_annotated.png"><figcaption>c) Result: crate outlines, ball circles, labels. "ball_red &gt; crate_yellow" means the red ball is inside the yellow crate.</figcaption></figure>
+  </div>
+  <h3>The recipe, in order</h3>
+  <ol>
+    <li><b>Depth → 3D points.</b> Every pixel's depth is turned into an (x, y, z) world point using the camera's known position and lens angle. This is "back-projection".</li>
+    <li><b>Mask.</b> Keep a pixel only if it is inside the work area, more than 4 mm above the table, and strongly coloured (saturation &gt; 0.3, brightness &gt; 0.08). This throws away the table and the white/grey robot arm in one go.</li>
+    <li><b>Hue groups.</b> Pixels are grouped coarsely by hue. Bright light pushes orange toward yellow, so those two share a group and are told apart later.</li>
+    <li><b>Regions.</b> Connected pixels are joined into blobs with a breadth-first search on a coarse grid, then refined at full resolution.</li>
+    <li><b>Minimum-area rectangle.</b> The tightest rotated rectangle around each blob gives its size and angle.</li>
+    <li><b>Ball or crate?</b> About 14 cm across means a crate, with its angle from the rectangle. Under 7.2 cm means a ball. Long and thin (7–15 cm × &lt; 7.2 cm) means two balls touching, which are split in two.</li>
+    <li><b>Sphere fit.</b> A ball's 3D centre comes from fitting a sphere of known radius (2.4 cm) to its depth points. This is more accurate than taking the middle of the blob.</li>
+    <li><b>Colour word</b> per object, from its non-overexposed pixels: red, orange, yellow, green, blue, purple.</li>
+    <li><b>"Inside".</b> A ball whose centre lies within a crate's footprint and below the wall top is marked as inside that crate.</li>
+  </ol>
+  <div class="box"><b>Measured</b> on 60 test scenes (20 random layouts × 3 conditions: normal, balls dropped into crates, two balls touching):
+    detection <b>100%</b>, colour <b>100%</b>, "inside" <b>100%</b>; ball position error <b>0.16 mm</b>; crate angle error 0.01°; time <b>0.39 s</b> per look on a CPU.</div>
+  <div class="box warn"><b>Be honest about why it's this good:</b> the simulator gives a perfect image, with no sensor noise, no missing depth pixels and fixed lighting. A real camera would make all of these numbers worse. Section 11 has more.</div>
+</section>
+
+<!-- ============================ 4. UNDERSTANDING ============================ -->
+<section class="page">
+  <h2>4. Steps 2–3, UNDERSTAND and GROUND: how it understands you</h2>
+  <p>Understanding is split into two jobs, done by two different kinds of software:</p>
+  <table>
+    <tr><th style="width:22%">Job</th><th>Done by</th><th>Output</th></tr>
+    <tr><td><b>UNDERSTAND</b>: what do the words ask for?</td><td>① fast keyword parser; ② if unsure, a local language model</td><td>intent + the user's own <i>phrases</i>: <code>move: "it" → "the orange one"</code></td></tr>
+    <tr><td><b>GROUND</b>: which real objects do the phrases mean?</td><td>fixed rules over what the camera sees, plus memory of the conversation</td><td>object IDs: <code>ball_red → crate_orange</code>, or a question back to you</td></tr>
+  </table>
+
+  <h3>① The fast keyword parser (always runs first, ~1 ms)</h3>
+  <p>It cleans the text by fixing typos ("teh" → "the", near-miss spellings), dropping filler words ("please", "hey robot"), and mapping synonyms (box / bin / basket → crate; sphere → ball; violet → purple). Then a small grammar finds the verb (put, move, drop, swap, sort, empty…), the object phrases and the destination after a preposition (in, into, onto, to…). If every word was understood, it is <b>confident</b> and its answer is used straight away.</p>
+
+  <h3>② The language model (only when the parser isn't confident)</h3>
+  <p>For messier phrasing, the system asks <b>Qwen3-1.7B</b>, a small open model running locally with llama.cpp, no internet. Two things keep it reliable:</p>
+  <ul>
+    <li><b>A JSON grammar.</b> The model can only output a fixed shape: <code>{"intent": move | put_back | swap | sort | empty_crate | describe | where | contents | refuse | unclear, "moves": [{"ball": "&lt;user's words&gt;", "to": "&lt;user's words&gt;"}]}</code>. It cannot ramble or invent commands.</li>
+    <li><b>It copies your words; it never picks objects.</b> It is told to repeat the user's own phrases ("the red one", "it") rather than decide which object is meant.</li>
+  </ul>
+  <div class="box"><b>Why the model never picks objects.</b> In this project's first kitting test, letting the language model choose the object directly scored <b>67%</b> correct. Making it only parse words, with fixed rules doing the matching, scored <b>100%</b> on the same 108 instructions. Language models are good with words but unreliable at bookkeeping. This design also means the AI can never send the arm to something that isn't really there.</div>
+
+  <h3>③ Grounding with dialogue memory</h3>
+  <table>
+    <tr><th style="width:24%">You say</th><th>How it's resolved</th></tr>
+    <tr><td>"the red ball", "blue"</td><td>colour + kind matched against detected objects. A bare colour gets its kind from its role: the thing being moved is a ball, the destination is a crate.</td></tr>
+    <tr><td>"it", "that one"</td><td>the last ball mentioned or moved</td></tr>
+    <tr><td>"now the green one <b>too</b>"</td><td>same destination as the previous command</td></tr>
+    <tr><td>"over <b>there</b>"</td><td>the last crate mentioned; if none, it asks</td></tr>
+    <tr><td>"put it <b>back</b>"</td><td>where that ball was before its last move (a crate, or the table)</td></tr>
+    <tr><td>"the ball in the yellow crate"</td><td>a relation: the ball whose "inside" is the yellow crate</td></tr>
+    <tr><td>"sort the balls"</td><td>one ball per crate; balls already in crates stay put</td></tr>
+    <tr><td>"swap red and blue"</td><td>exchange their locations (crate or table)</td></tr>
+  </table>
+  <h3>Asking, refusing, and "already done"</h3>
+  <ul>
+    <li><b>Ambiguous</b> ("put the ball in the crate", with 3 of each) → "Which ball do you mean: the red, green or blue one?" No motion.</li>
+    <li><b>Not present</b> ("the pink ball") → it says it can't see one.</li>
+    <li><b>Unsafe or out of scope</b> ("throw the ball at me", "smash the crate") → refused. These are caught by fixed word lists before any model is asked.</li>
+    <li><b>Already true</b> ("take the red ball out", when it is on the table) → "The red ball is already on the table."</li>
+  </ul>
+  <p class="small">Planner accuracy on the ball-demo test set: <i>being measured</i> (results/ballplanner.md once the evaluation finishes).</p>
+</section>
+
+<!-- ============================ 5. MOTION ============================ -->
+<section class="page">
+  <h2>5. Steps 4–5, PLAN and ACT: motion and grasping</h2>
+  <h3>Inverse kinematics (IK)</h3>
+  <p>The arm has 7 joints. To put the gripper at a given point, pointing straight down, the system solves <b>inverse kinematics</b>: which 7 joint angles produce that hand pose? It uses <i>damped least squares</i>. Starting from the current angles, it repeatedly nudges the joints in the direction that shrinks the position and orientation error, with damping so it stays stable near awkward poses. A gentle pull toward a comfortable "home" posture keeps the elbow sensible.</p>
+  <h3>Choosing the grasp angle</h3>
+  <p>A ball can be grabbed from any wrist angle, but the <b>fingers</b> must not hit crate walls or neighbouring balls. Seen from above, the open fingers and the hand are modelled as rectangles, and crate walls and other balls as obstacles. The planner tries 48 wrist angles (every 7.5°) and keeps those with clearance. Among those, it prefers angles far from the joint limits and needing the least wrist rotation.</p>
+  <ul>
+    <li><b>Ball inside a crate:</b> the gripper opens only to 6.6 cm (the ball is 4.8 cm), so the fingertips fit between the ball and a wall. The hand body stays above the wall tops.</li>
+    <li><b>Ball jammed in a corner:</b> if no angle has clearance, it first <b>rolls the ball</b> a little toward open space by pushing its top, then grasps.</li>
+    <li><b>Grasp check:</b> after closing, if the finger gap is near zero the fingers closed on nothing, and it reports a miss.</li>
+  </ul>
+  <h3>Moving</h3>
+  <ul>
+    <li>Straight-line hand moves use a smooth speed profile, with limits on top speed and acceleration.</li>
+    <li>Final approaches are slow (6 cm/s).</li>
+    <li>Carrying happens at 20 cm above the table, well above the 6 cm crate walls.</li>
+    <li>No joint may move more than 0.04 rad per 20 ms step, so the arm can never "whip" to a different arm configuration.</li>
+  </ul>
+  <figure style="max-width:120mm"><img src="img/observe_pose.png"><figcaption>The "observe pose": the arm swings behind its base so it doesn't block the overhead camera's view of the table.</figcaption></figure>
+</section>
+
+<!-- ============================ 6. SAFETY ============================ -->
+<section class="page">
+  <h2>6. Safety: the AI is never in the safety path</h2>
+  <p>A <b>safety supervisor</b> runs inside the physics loop every 20 ms. It doesn't use the language model or the camera, so a misunderstood sentence or a wrong detection can't turn it off. Its concepts follow the industrial standards ISO 10218 (robot safety) and ISO/TS 15066 (robots working near people).</p>
+  <div class="grid2">
+    <svg viewBox="0 0 320 210" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+      <circle cx="160" cy="105" r="100" fill="#fff4e5" stroke="#e07b00"/>
+      <circle cx="160" cy="105" r="50" fill="#fdecea" stroke="#c0392b"/>
+      <circle cx="160" cy="105" r="12" fill="#5b6475"/>
+      <text x="160" y="109" text-anchor="middle" fill="#fff" font-size="9">arm</text>
+      <text x="160" y="80" text-anchor="middle" fill="#c0392b" font-weight="700">≤ 0.4 m</text>
+      <text x="160" y="92" text-anchor="middle" fill="#c0392b" font-size="9.5">STOP (hold)</text>
+      <text x="160" y="30" text-anchor="middle" fill="#e07b00" font-weight="700">≤ 0.8 m</text>
+      <text x="160" y="42" text-anchor="middle" fill="#e07b00" font-size="9.5">25% speed</text>
+      <text x="290" y="20" text-anchor="end" fill="#1d8a4a" font-weight="700">&gt; 0.8 m: full speed</text>
+    </svg>
+    <div>
+      <h3 style="margin-top:0">Speed and separation monitoring</h3>
+      <p>The supervisor measures the distance between a person and every arm link:</p>
+      <ul>
+        <li><b>&gt; 0.8 m:</b> full speed</li>
+        <li><b>≤ 0.8 m:</b> slows to 25%</li>
+        <li><b>≤ 0.4 m:</b> monitored stop, holding position. It resumes automatically 1 s after the person steps back.</li>
+      </ul>
+      <p class="small">Tested in the kitting phase of this project with a simulated person walking in: 0 collisions, 0 speed violations, stop latency 0.16–0.28 s.</p>
+    </div>
+  </div>
+  <table>
+    <tr><th>Layer</th><th>What it does</th></tr>
+    <tr><td>Intent filter</td><td>Only "move balls" actions exist; anything else ("throw it at me") is refused before any motion.</td></tr>
+    <tr><td>No AI-chosen motion</td><td>The language model outputs words only; fixed code checks every target against what the camera sees.</td></tr>
+    <tr><td>Ask, don't guess</td><td>Ambiguous → a question, no motion.</td></tr>
+    <tr><td>Collision-aware grasping</td><td>Wrist angle chosen so the fingers and hand clear crate walls and other balls.</td></tr>
+    <tr><td>Task zone</td><td>Every target position is checked against the allowed table area before moving.</td></tr>
+    <tr><td>Speed monitoring</td><td>Measured hand speed must stay below 0.5 m/s, or the reduced limit in the warning zone.</td></tr>
+    <tr><td>Collision monitoring</td><td>Any arm link touching the world → protective stop; the robot backs off and re-plans.</td></tr>
+    <tr><td><b>E-stop by word</b></td><td>"stop" (typed or spoken) is matched by a simple pattern, <b>bypasses all AI</b>, and freezes the arm mid-motion. "continue" resumes.</td></tr>
+  </table>
+  <div class="box warn"><b>Not certified.</b> This is a simulation. In a real cell the stop and separation layers would run in a certified safety PLC or the robot's own safety controller, with a certified laser scanner or light curtain measuring the distance.</div>
+
+  <h2>7. The closed loop: verify and retry</h2>
+  <p>A taught-position program never checks its work. If a part slipped, it carries on with an empty gripper. This system <b>closes the loop</b>:</p>
+  <ol>
+    <li>After grasping: are the fingers around something? If not, report "missed", look again, retry.</li>
+    <li>After placing: park the arm out of view and <b>look with the camera</b>. Is the ball where it should be? Not the simulator's answer, the camera's.</li>
+    <li>If not: say so, re-detect where the ball actually is now, and try again, up to <b>3 attempts</b>.</li>
+    <li>Still failing: stop and <b>ask the human for help</b> rather than keep trying blindly.</li>
+  </ol>
+  <p class="small">This retry and ask-for-help behaviour appears in the real transcript in section 2. In the first test run, a grasp from a crate holding two balls missed 3 times; the robot reported it and asked for help. That grasp case is being fixed.</p>
+</section>
+
+<!-- ============================ 8. STACK ============================ -->
+<section class="page">
+  <h2>8. Tech stack: all open source, all local</h2>
+  <table>
+    <tr><th>Function</th><th>Tool</th><th>Licence</th><th>Runs on</th></tr>
+    <tr><td>Physics simulation + 3D viewer</td><td>MuJoCo 3.x (Python)</td><td>Apache-2.0</td><td>CPU</td></tr>
+    <tr><td>Robot model</td><td>Franka Emika Panda from MuJoCo Menagerie</td><td>Apache-2.0</td><td>-</td></tr>
+    <tr><td>Robot middleware</td><td>ROS 2 Jazzy (ros-base), 4 nodes, standard messages</td><td>Apache-2.0</td><td>WSL2 Ubuntu 24.04</td></tr>
+    <tr><td>Language model</td><td>Qwen3-1.7B (Q8) via llama.cpp <code>llama-server</code></td><td>Apache-2.0 / MIT</td><td>CPU, ~3 s when used</td></tr>
+    <tr><td>Speech to text</td><td>whisper.cpp, <code>base.en</code> model</td><td>MIT</td><td>CPU, ~0.7 s</td></tr>
+    <tr><td>Text to speech</td><td>Piper, voice <code>en_US-lessac-medium</code></td><td>MIT</td><td>CPU, ~0.3 s</td></tr>
+    <tr><td>Perception</td><td>numpy only (depth geometry + colour); CLIP ONNX in the kitting part</td><td>BSD / MIT</td><td>CPU, ~0.4 s</td></tr>
+    <tr><td>Audio I/O</td><td>PulseAudio through WSLg (<code>parec</code> / <code>paplay</code>)</td><td>LGPL</td><td>-</td></tr>
+  </table>
+  <p>No cloud, no GPU, no account. The Python environment has only 2 pip packages beyond Ubuntu/ROS: <code>mujoco</code> and <code>onnxruntime</code>. Models total about 2.2 GB.</p>
+  <h3>Source files for this demo</h3>
+  <table>
+    <tr><th>File</th><th>Role</th></tr>
+    <tr><td><code>vla_sim/ballworld.py</code></td><td>Builds the world: table, arm, 3 balls, 3 crates, cameras. Random layout per seed.</td></tr>
+    <tr><td><code>vla_sim/ballperception.py</code></td><td>Step 1, SEE: overhead RGB-D → list of objects.</td></tr>
+    <tr><td><code>vla_sim/ballplanner.py</code></td><td>Steps 2–3: keyword parser, LLM call, grounding, dialogue memory.</td></tr>
+    <tr><td><code>vla_sim/ballskills.py</code></td><td>Steps 4–5: grasp planning, pick, drop in crate, place on table.</td></tr>
+    <tr><td><code>vla_sim/robot.py</code>, <code>safety.py</code></td><td>IK, motion, and the safety supervisor (shared with the kitting cell).</td></tr>
+    <tr><td><code>scripts/demo.py</code></td><td>The interactive demo: viewer, input, 6-step explanations, verify and retry.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ 9. OPERATE ============================ -->
+<section class="page">
+  <h2>9. How to operate the demo</h2>
+  <h3>Start it</h3>
+  <table>
+    <tr><th style="width:30%">Want</th><th>Do this</th></tr>
+    <tr><td>Type commands (easiest)</td><td>Double-click <b><code>run_demo.bat</code></b> in the project folder. A 3D window opens; type in the black terminal window.</td></tr>
+    <tr><td>Talk to it, it talks back</td><td>Double-click <b><code>run_demo_voice.bat</code></b>. Needs a microphone; typing still works.</td></tr>
+    <tr><td>From a WSL terminal</td><td><code>cd /mnt/c/Users/SEC/Desktop/vla</code><br><code>/root/vla-venv/bin/python scripts/demo.py</code></td></tr>
+  </table>
+  <h3>Options (add after the command, or after the .bat name)</h3>
+  <table>
+    <tr><th style="width:24%">Flag</th><th>Effect</th></tr>
+    <tr><td><code>--seed 3</code></td><td>A different random layout (ball and crate positions, crate colours order and angles).</td></tr>
+    <tr><td><code>--no-llm</code></td><td>Keyword parser only: instant start and replies, no 20 s model loading. Handles most normal phrasing.</td></tr>
+    <tr><td><code>--mic</code></td><td>Speak your commands (whisper.cpp).</td></tr>
+    <tr><td><code>--speak</code></td><td>The robot says its replies out loud (Piper).</td></tr>
+    <tr><td><code>--script "a; b; c"</code></td><td>Runs those commands one after another, then exits. Good for a presentation.</td></tr>
+    <tr><td><code>--no-view</code></td><td>No 3D window (headless test).</td></tr>
+  </table>
+  <h3>What's on the screen</h3>
+  <div class="grid2">
+    <ul>
+      <li><b>Top left:</b> what you said / what the robot replied.</li>
+      <li><b>Top right:</b> the 6 steps, with a marker on the active one and a one-line explanation of each.</li>
+      <li><b>Bottom left:</b> safety status: ok and the speed factor, MONITORED STOP, or E-STOP.</li>
+      <li><b>Bottom right:</b> input mode (text, or voice + text).</li>
+      <li><b>Floating labels</b> over each object show what the <i>camera</i> thinks it is. Yellow, larger markers are the objects the current command is about.</li>
+    </ul>
+    <ul>
+      <li><b>Mouse:</b> left-drag rotates, right-drag pans, scroll zooms. Double-click an object to select it.</li>
+      <li>The <b>terminal</b> prints the same 6-step explanations in more detail, with timings.</li>
+      <li>Close the 3D window or type <code>quit</code> to exit.</li>
+    </ul>
+  </div>
+  <h3>Command cheat-sheet</h3>
+  <table>
+    <tr><th style="width:30%">Kind</th><th>Examples</th></tr>
+    <tr><td>Move into a crate</td><td>put the red ball in the yellow crate · move green to the orange box · pick up blue and drop it in purple · red ball -&gt; yellow</td></tr>
+    <tr><td>Follow-ups (memory)</td><td>put it in the orange one · now the green one too · put it back · put it over there</td></tr>
+    <tr><td>Onto the table</td><td>take the red ball out of the crate · put the blue ball on the left of the table · empty the yellow crate</td></tr>
+    <tr><td>Several at once</td><td>put all the balls in the purple crate · put red in yellow and blue in orange · sort the balls · swap the red and blue balls</td></tr>
+    <tr><td>Questions</td><td>what do you see · where is the green ball · what's in the orange crate · which crate is empty</td></tr>
+    <tr><td>Safety, any time</td><td><b>stop</b> (freezes the arm immediately, even mid-move) · <b>continue</b> (resumes) · quit</td></tr>
+  </table>
+  <p class="small">Commands typed while the arm is busy are queued and run afterwards. Only "stop" and "continue" act immediately. "Left" and "right" are from the robot's point of view, looking from its base out over the table.</p>
+  <h3>Troubleshooting</h3>
+  <table>
+    <tr><th style="width:34%">Problem</th><th>Fix</th></tr>
+    <tr><td>No 3D window appears</td><td>WSLg must be working: run <code>wsl --update</code> in Windows, then <code>wsl --shutdown</code> and try again.</td></tr>
+    <tr><td>First reply takes ~20 s</td><td>The language model is loading, once per session. Use <code>--no-llm</code> for instant replies.</td></tr>
+    <tr><td>"No microphone audio found"</td><td>Plug in a mic, set it as the Windows default input, restart. Typing still works meanwhile.</td></tr>
+    <tr><td>It asks "Which ball do you mean?"</td><td>Working as designed: name the colour.</td></tr>
+    <tr><td>Arm frozen</td><td>An e-stop is active (bottom left shows E-STOP). Type <code>continue</code>.</td></tr>
+    <tr><td>"I couldn't … Can you help?"</td><td>3 attempts failed. Try another command or <code>--seed</code>.</td></tr>
+    <tr><td>Slow or killed processes</td><td>Close other heavy programs; the LLM uses ~2 GB RAM.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ 10-11. RESULTS / LIMITS ============================ -->
+<section class="page">
+  <h2>10. Results so far</h2>
+  <table>
+    <tr><th>What</th><th>Result</th><th>Status</th></tr>
+    <tr><td>Ball/crate perception, 60 scenes</td><td>100% detection, colour and "inside"; 0.16 mm ball error; 0.39 s</td><td class="ok">measured</td></tr>
+    <tr><td>First end-to-end demo run, 6 commands</td><td>5/6 correct: moves, "too", "already on the table", ambiguity question. 1 grasp failure (ball from a crate holding two balls), correctly reported with a request for help.</td><td class="ok">measured</td></tr>
+    <tr><td>Pick-and-place success rate (ball demo)</td><td><i>being measured</i>: test suite of every ball into every crate, crate → table, two balls per crate, 6 layouts</td><td>in progress</td></tr>
+    <tr><td>Language accuracy (ball demo, ≥ 70 commands)</td><td><i>being measured</i>: keyword-only and LLM modes</td><td>in progress</td></tr>
+    <tr><td colspan="3"><b>From the earlier kitting cell, same robot, safety and approach:</b></td></tr>
+    <tr><td>Instruction understanding (108 instructions)</td><td>100% (LLM parses, rules ground); 67% when the LLM picked objects</td><td class="ok">measured</td></tr>
+    <tr><td>Taught-position baseline vs this system, as layout drifts</td><td>Baseline 100% at nominal, <b>0%</b> once parts move; vision system 95–100%</td><td class="ok">measured</td></tr>
+    <tr><td>Speech recognition</td><td>0% word error on synthetic speech; 0.6–0.9 s</td><td class="ok">measured (no real mic yet)</td></tr>
+    <tr><td>Safety with a person walking in</td><td>0 collisions, 0 speed violations, stop in 0.16–0.28 s</td><td class="ok">measured (smoke test)</td></tr>
+  </table>
+
+  <h2>11. Limitations (honest list)</h2>
+  <ul>
+    <li><b>Simulation only.</b> Perfect camera images, idealised contact physics. Real sensors bring noise, glare and missing depth.</li>
+    <li><b>Perception is tuned to this scene:</b> saturated colours, ball ≈ 5 cm, crate ≈ 14 cm. White, grey or black objects are ignored, because that's how the arm is filtered out. Size alone decides ball vs crate.</li>
+    <li><b>One skill family:</b> top-down pick and place of balls. No stacking, pouring or handing over.</li>
+    <li><b>Overhead camera:</b> the arm must park out of view to look, about 4 s per check. A wrist camera would remove that.</li>
+    <li><b>Language:</b> English only. Test sentences were written by the developers; a test set written by other people is still needed. "Left" and "right" are from the robot's view.</li>
+    <li><b>Speed:</b> on a CPU, a full command takes several seconds plus motion. Fine for a demo or kitting, too slow for a fast conveyor.</li>
+    <li><b>Safety is not certified</b> (see page 6). The simulated person is seen by a perfect distance sensor.</li>
+    <li><b>Known open issue:</b> grasping a ball that is pressed against another ball inside a crate (being fixed).</li>
+  </ul>
+  <h3>How it would scale to a real cell</h3>
+  <p><b>Real camera:</b> publish its images on the same ROS 2 topics. <b>Real arm:</b> swap the simulator for ros2_control or the vendor driver, and map the safety layers to the robot's safety controller. <b>New objects or tasks:</b> add words to the vocabulary and add skills; the language, grounding, verification and safety layers stay the same.</p>
+</section>
+
+<!-- ============================ 12-13. GLOSSARY / QUIZ ============================ -->
+<section class="page">
+  <h2>12. Glossary</h2>
+  <table>
+    <tr><td style="width:24%"><b>VLA</b></td><td>Vision-Language-Action: a system that sees, understands instructions and acts physically.</td></tr>
+    <tr><td><b>RGB-D camera</b></td><td>A camera giving a colour (RGB) value and a distance (D, depth) for every pixel.</td></tr>
+    <tr><td><b>Back-projection</b></td><td>Turning a pixel plus its depth into a 3D point, using the camera's position and lens angle.</td></tr>
+    <tr><td><b>Segmentation</b></td><td>Splitting an image into regions that belong to separate objects.</td></tr>
+    <tr><td><b>Hue</b></td><td>The "which colour" part of a colour (red, green, …), separate from brightness and saturation.</td></tr>
+    <tr><td><b>Minimum-area rectangle</b></td><td>The smallest rotated rectangle containing a shape; gives its size and angle.</td></tr>
+    <tr><td><b>LLM</b></td><td>Large language model, a neural network trained on text. Here: Qwen3-1.7B, run locally.</td></tr>
+    <tr><td><b>JSON grammar</b></td><td>A rule that forces the LLM's output to match a fixed structure.</td></tr>
+    <tr><td><b>Grounding</b></td><td>Linking words ("the red one") to actual objects in the world.</td></tr>
+    <tr><td><b>Dialogue memory</b></td><td>What was said or done earlier, used to resolve "it", "too", "back", "there".</td></tr>
+    <tr><td><b>Inverse kinematics (IK)</b></td><td>Computing joint angles that place the hand at a desired position and orientation.</td></tr>
+    <tr><td><b>TCP</b></td><td>Tool centre point: the point between the fingertips that the arm is steered by.</td></tr>
+    <tr><td><b>Closed loop</b></td><td>Act, measure the result, correct. The opposite of "do it blind".</td></tr>
+    <tr><td><b>Monitored stop</b></td><td>A safety stop where the robot holds position and resumes automatically when safe.</td></tr>
+    <tr><td><b>Speed and separation monitoring</b></td><td>Slowing or stopping the robot based on how close a person is (ISO/TS 15066).</td></tr>
+    <tr><td><b>E-stop</b></td><td>Emergency stop. Here, the word "stop", handled without any AI.</td></tr>
+    <tr><td><b>ROS 2</b></td><td>Robot Operating System 2: standard middleware where programs (nodes) exchange messages on named topics.</td></tr>
+    <tr><td><b>Seed</b></td><td>A number that fixes the random layout, so a scene can be reproduced exactly.</td></tr>
+  </table>
+
+  <h2>13. Self-check quiz</h2>
+  <ol class="quiz">
+    <li>Name the six pipeline steps in order.</li>
+    <li>Why doesn't the language model choose which object to move? What accuracy did each design get?</li>
+    <li>You say "now the blue one too". How does the robot know where to put it?</li>
+    <li>How does perception tell a ball from a crate?</li>
+    <li>Why does the arm move behind its base before taking a picture?</li>
+    <li>What happens if you type "put the ball in the crate" with three balls on the table?</li>
+    <li>A person comes within 0.6 m of the arm. What does the arm do? And at 0.3 m?</li>
+    <li>Why does "stop" work even if the language model has crashed?</li>
+    <li>After a drop, how does the robot decide whether it succeeded?</li>
+    <li>Give two reasons the perception accuracy would be lower on a real camera.</li>
+  </ol>
+  <h3>Answers</h3>
+  <ol class="small">
+    <li>SEE, UNDERSTAND, GROUND, PLAN, ACT, VERIFY.</li>
+    <li>LLMs are good with words but unreliable at matching them to objects, and a wrong pick means a wrong motion. Letting the LLM pick objects scored 67%; letting it only parse, with fixed rules matching, scored 100%.</li>
+    <li>Dialogue memory: "too" means the same destination as the previous command.</li>
+    <li>By size, from the minimum-area rectangle around each coloured blob: about 14 cm means a crate, under 7.2 cm a ball, long and thin means two touching balls.</li>
+    <li>The camera is overhead; the arm would block the view. The observe pose parks it out of the picture.</li>
+    <li>It asks "Which ball do you mean: the red, green or blue one?" and doesn't move.</li>
+    <li>0.6 m is inside the 0.8 m warning zone, so it slows to 25% speed. 0.3 m is inside the 0.4 m stop zone, so it holds position until the person is clear for 1 s.</li>
+    <li>"stop" is matched by a simple text pattern in the input handler and goes straight to the safety supervisor, which uses no AI.</li>
+    <li>It parks out of view, re-runs perception, and checks the ball's detected "inside" crate (or that it's on the table). The camera decides, not the simulator.</li>
+    <li>Any two of: sensor noise, missing depth, changing light and glare, reflective surfaces, partial occlusion, calibration error.</li>
+  </ol>
+</section>
+
+</body>
+</html>

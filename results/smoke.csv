@@ -1,0 +1,9 @@
+mode,level,seed,parts_total,parts_in_tray,task_success,grasp_failures,sim_time_s,wall_time_s
+baseline,0.0,0,2,2,1,0,64.82,0.65
+oracle,0.0,0,2,2,1,0,64.82,0.6
+baseline,0.0,1,2,2,1,0,64.82,0.68
+oracle,0.0,1,2,2,1,0,64.82,0.64
+baseline,1.0,0,2,0,0,1,64.82,0.82
+oracle,1.0,0,2,2,1,0,64.66,0.91
+baseline,1.0,1,2,0,0,2,64.82,0.76
+oracle,1.0,1,2,2,1,0,64.22,0.9

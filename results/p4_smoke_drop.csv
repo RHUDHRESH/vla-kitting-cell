@@ -1,0 +1,5 @@
+mode,level,seed,inject,parts_total,parts_in_tray,task_success,retries,resequenced,fault,monitored_stops,resumes,collisions,speed_violations,min_separation_m,min_sep_moving_m,max_stop_latency_s,sim_time_s,wall_time_s
+vision,0.5,0,drop,2,1,0,0,0,,0,0,0,379,,,,26.28,2.96
+closed,0.5,0,drop,2,2,1,1,0,,0,0,0,519,,,,45.72,5.17
+vision,0.5,1,drop,2,1,0,0,0,,0,0,0,360,,,,27.05,2.61
+closed,0.5,1,drop,2,1,0,3,1,,0,0,0,622,,,,49.78,7.33

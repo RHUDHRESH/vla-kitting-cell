@@ -1,0 +1,6 @@
+# Every addition must be justified (see docs/00-challenge-analysis.md)
+# numpy comes from Ubuntu (python3-numpy, already installed by ROS 2), venv uses --system-site-packages
+mujoco==4.2.0        # physics + rendering (Phase 1)
+onnxruntime==1.32.0  # CLIP inference on CPU (Phase 2); no torch/transformers/tokenizers
+# Model files (not pip): models/clip-vit-base-patch32/{vision,text}_model_quantized.onnx + tokenizer.json
+#   from huggingface.co/Xenova/clip-vit-base-patch32 (MIT), ~150 MB total
